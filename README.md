@@ -76,24 +76,3 @@ A **role-based work tracking platform** built with **Next.js (App Router)**, **T
 ---
 
 
-
-```bash
-src/
-├─ app/
-│  ├─ pages/
-│  │  └─ dashboard/
-│  │     ├─ admin/
-│  │     ├─ team-head/
-│  │     ├─ developer/
-│  │     └─ layout.tsx
-│  ├─ api/
-│  │  ├─ auth/
-│  │  └─ dashboard/
-│
-├─ components/
-│  ├─ dashboard/
-│  └─ ui/
-│
-├─ models/
-├─ lib/
-└─ middleware.ts
