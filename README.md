@@ -1,36 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📊 Work Tracking & Daily Report System
 
-## Getting Started
+A **role-based work tracking platform** built with **Next.js (App Router)**, **TypeScript**, and **MongoDB Atlas** that helps companies assign work, track daily progress, and monitor team productivity in real time.
 
-First, run the development server:
+---
+
+## 🚀 Features
+
+### 🔐 Authentication & Security
+- JWT-based authentication
+- HTTP-only cookies
+- Email verification (OTP)
+- Password hashing with bcrypt
+- Middleware-protected routes
+- Role-based access control (RBAC)
+
+### 👥 Role-Based Dashboards
+
+#### 👑 Company Admin
+- Create and manage teams
+- Assign Team Heads
+- Monitor overall productivity
+- View pending and completed reports
+
+#### 🧑‍✈️ Team Head
+- Assign tasks to developers
+- Track team progress
+- Review daily reports
+- Manage task lifecycle
+
+#### 👨‍💻 Developer
+- View assigned tasks
+- Submit daily work reports
+- Update task progress
+- Track deadlines and blockers
+
+---
+
+## 🧭 Workflow
+
+1. **Admin** creates teams and assigns Team Heads  
+2. **Team Head** creates tasks and assigns them to Developers  
+3. **Developer** submits daily progress reports  
+4. **Admin & Team Head** monitor work progress and productivity  
+
+---
+
+## 🎨 UI & UX
+- Modern glassmorphism UI
+- Fully responsive (mobile + desktop)
+- Smooth animations using Framer Motion
+- Clean dashboards built with shadcn/ui
+- Consistent theme using brand color `#1c2c4c`
+
+---
+
+## 🛠 Tech Stack
+
+### Frontend
+- Next.js (App Router)
+- React
+- TypeScript
+- Framer Motion
+- shadcn/ui
+- Lucide Icons
+
+### Backend
+- Next.js API Routes
+- JWT Authentication
+- Middleware-based route protection
+
+### Database
+- MongoDB Atlas
+- Mongoose ODM
+
+---
+
+
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+src/
+├─ app/
+│  ├─ pages/
+│  │  └─ dashboard/
+│  │     ├─ admin/
+│  │     ├─ team-head/
+│  │     ├─ developer/
+│  │     └─ layout.tsx
+│  ├─ api/
+│  │  ├─ auth/
+│  │  └─ dashboard/
+│
+├─ components/
+│  ├─ dashboard/
+│  └─ ui/
+│
+├─ models/
+├─ lib/
+└─ middleware.ts
