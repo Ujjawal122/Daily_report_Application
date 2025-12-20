@@ -85,7 +85,7 @@ export default function SignupForm() {
   password: form.password,
   role: form.role,
 });
-      router.push("/pages/login");
+      router.push("/login");
     } catch (err: any) {
       alert(err.response?.data?.error || "Signup failed");
     } finally {

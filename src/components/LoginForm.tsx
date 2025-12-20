@@ -170,6 +170,16 @@ export default function LoginForm() {
                   Sign up
                 </span>
               </p>
+              <p className="text-center text-sm text-slate-500">
+                {" "}
+                <span
+                  className="cursor-pointer font-semibold hover:underline"
+                  style={{ color: "#1c2c4c" }}
+                  onClick={() => router.push("/forgetPassword")}
+                >
+                  Forget Password
+                </span>
+              </p>
             </form>
           </CardContent>
         </Card>

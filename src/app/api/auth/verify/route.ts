@@ -6,7 +6,7 @@ export async function POST(req:NextRequest) {
     try {
         await dbConnect();
         const {email,code}=await req.json()
-        const user=await User.findOne({email})
+        const user=await User.findOne({email:email.toLowerCase().trim()})
         if(!user){
             return NextResponse.json({error:"User is not exists"},{status:404})
         }

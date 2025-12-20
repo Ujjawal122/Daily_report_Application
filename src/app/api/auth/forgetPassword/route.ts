@@ -31,7 +31,7 @@ export async function POST(req:NextRequest) {
             }
         })
 
-        const resetUrl=`${process.env.NEXT_PUBLIC_BASE_URL}/resetPassword=${resetToken}`
+       const resetUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/resetpassword?token=${resetToken}`;
 
         await transporter.sendMail({
       from: `"Support" <${process.env.SMTP_USER}>`,

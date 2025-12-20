@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
@@ -73,7 +72,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [teams, setTeams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("TEAMS"); // "TEAMS" or "TASKS"
+  const [activeTab, setActiveTab] = useState("TEAMS"); 
 
   useEffect(() => {
     fetchTeams();
@@ -99,6 +98,10 @@ export default function AdminPage() {
       
     }
   };
+
+
+  
+  
 
   // --- Sidebar Content ---
   const SidebarContent = () => (
@@ -248,7 +251,8 @@ export default function AdminPage() {
                 </p>
               </div>
               {activeTab === "TEAMS" && (
-                <Button className="bg-[#1c2c4c] text-white hover:bg-blue-900 shadow-lg">
+               
+                <Button onClick={()=>{router.push('/assign-task')}} className="bg-[#1c2c4c] text-white hover:bg-blue-900 shadow-lg">
                   + Create New Team
                 </Button>
               )}
