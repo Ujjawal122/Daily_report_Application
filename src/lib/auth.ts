@@ -7,9 +7,6 @@ const JWT_SECRET = new TextEncoder().encode(process.env.JWT_KEY!);
 export async function getAuthUser(req?: NextRequest) {
   let token: string | undefined;
 
-  /* ------------------------------------------------
-     1️⃣ Try Authorization Header (Bearer Token)
-  ------------------------------------------------ */
   if (req) {
     const authHeader = req.headers.get("authorization");
     if (authHeader?.startsWith("Bearer ")) {
@@ -17,9 +14,6 @@ export async function getAuthUser(req?: NextRequest) {
     }
   }
 
-  /* ------------------------------------------------
-     2️⃣ Fallback to Cookie
-  ------------------------------------------------ */
   if (!token) {
     token = (await cookies()).get("token")?.value;
   }
@@ -28,11 +22,15 @@ export async function getAuthUser(req?: NextRequest) {
 
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
+
     return {
-      id: payload.id as string,
+      id: payload.userId as string,  
       role: payload.role as string,
+      organizationId: payload.organizationId as string,
+      teamId: payload.teamId as string | null,
     };
   } catch {
     return null;
   }
 }
+

@@ -1,84 +1,110 @@
+import mongoose, { Model, Schema, Document } from "mongoose";
+import bcrypt from "bcryptjs";
 
-import mongoose,{Model, Schema,Document} from "mongoose"
-import bcrypt from "bcryptjs"
+export interface User extends Document {
+  name: string;
+  email: string;
+  password: string;
 
+  role: "COMPANY_ADMIN" | "TEAM_HEAD" | "DEVELOPER";
 
-export interface User extends Document{
-    name:string;
-    email:string;
-    password:string;
-    role:"COMPANY_ADMIN"|"TEAM_HEAD"|"DEVELOPER";
-    teamId?:mongoose.Types.ObjectId;
-    verifyCode?:string;
-    verifyCodeExpiry?:Date;
-    isVerified:boolean;
-    resetPasswordToken?:string|null;
-    resetPasswordExpiry?:number|null;
-    createdAt?:Date;
-      updatedAt?: Date;
+  organizationId: mongoose.Types.ObjectId;
+  teamId?: mongoose.Types.ObjectId;
 
+  approvalStatus: "PENDING" | "APPROVED" | "REJECTED";
 
+  isVerified: boolean;
+  verifyCode?: string;
+  verifyCodeExpiry?: Date;
 
-    
+  resetPasswordToken?: string | null;
+  resetPasswordExpiry?: number | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
-const userSchema:Schema<User>=new Schema({
-    name:{
-        type:String,
-        required:true
+const userSchema: Schema<User> = new Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true
     },
-    email:{
-        type:String,
-        required:true,
-        unique:true
+
+    email: {
+      type: String,
+      required: true,
+      lowercase: true,
+      trim: true
     },
-    password:{
-        type:String,
-        required:true
+
+    password: {
+      type: String,
+      required: true
     },
-    role:{
-        type:String,
-        enum:["COMPANY_ADMIN","TEAM_HEAD","DEVELOPER"],
-        default:"DEVELOPER"
+
+    role: {
+      type: String,
+      enum: ["COMPANY_ADMIN", "TEAM_HEAD", "DEVELOPER"],
+      default: "DEVELOPER"
     },
-    teamId:{
-        type:mongoose.Schema.Types.ObjectId,ref:"Team"
+
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+      index: true
     },
-    verifyCode:{
-            type:String,
-            required:[false,"verify Code is required"],
-            default: ""
-        },
-         verifyCodeExpiry:{
-            type:Date,
-            required:[false,"verify Code expiry is required"],
-            default: null
-        },
-        isVerified:{
-            type:Boolean,
-            default:false
-        },
-         resetPasswordToken:{
-          type:String,
-          default:null
-        },
-        resetPasswordExpiry:{
-          type:Number,
-          default:null
-        }
 
-},{timestamps:{createdAt:true,updatedAt:false}})
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team"
+    },
+
+    approvalStatus: {
+      type: String,
+      enum: ["PENDING", "APPROVED", "REJECTED"],
+      default: "PENDING",
+      index: true
+    },
+
+    isVerified: {
+      type: Boolean,
+      default: false
+    },
+
+    verifyCode: {
+      type: String,
+      default: null
+    },
+
+    verifyCodeExpiry: {
+      type: Date,
+      default: null
+    },
+
+    resetPasswordToken: {
+      type: String,
+      default: null
+    },
+
+    resetPasswordExpiry: {
+      type: Number,
+      default: null
+    }
+  },
+  {
+    timestamps: true
+  }
+);
 
 
+userSchema.index({ email: 1, organizationId: 1 }, { unique: true });
 
-userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
-
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-});
-
+userSchema.pre("save", async function () { if (!this.isModified("password")) return; const salt = await bcrypt.genSalt(10); this.password = await bcrypt.hash(this.password, salt); });
 
 
 userSchema.methods.comparePassword = async function (
@@ -88,6 +114,7 @@ userSchema.methods.comparePassword = async function (
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-const User:Model<User>=mongoose.models.User||mongoose.model<User>("User",userSchema)
-   
+const User: Model<User> =
+  mongoose.models.User || mongoose.model<User>("User", userSchema);
+
 export default User;

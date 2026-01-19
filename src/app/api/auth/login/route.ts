@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import jwt from "jsonwebtoken";
 import User from "@/models/UserModel";
 import { dbConnect } from "@/lib/dbConnect";
-import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
 
 export async function POST(req: NextRequest) {
   try {
@@ -9,15 +10,29 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = await req.json();
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
 
-    const user = await User.findOne({ email: normalizedEmail });
-    console.log("Login user:", user?.email || null);
+    const user = await User.findOne({
+      email: email.toLowerCase()
+    });
 
     if (!user) {
       return NextResponse.json(
-        { error: "User not found" },
-        { status: 400 }
+        { error: "Invalid email or password" },
+        { status: 401 }
+      );
+    }
+
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      return NextResponse.json(
+        { error: "Invalid email or password" },
+        { status: 401 }
       );
     }
 
@@ -28,47 +43,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
+    if (user.approvalStatus !== "APPROVED") {
       return NextResponse.json(
-        { error: "Invalid password" },
-        { status: 400 }
+        { error: "Waiting for organization approval" },
+        { status: 403 }
       );
     }
 
- 
-    const token = jwt.sign(
-      {
-        id: user._id.toString(),
-        email: user.email,
-        role: user.role,
-      },
-      process.env.JWT_KEY!,
-      { expiresIn: "1d" }
-    );
+    // 🔑 JWT PAYLOAD (MATCHES getAuthUser)
+    const tokenPayload = {
+      userId: user._id,
+      role: user.role,
+      organizationId: user.organizationId,
+      teamId: user.teamId || null
+    };
 
-    const response = NextResponse.json(
+    const token = jwt.sign(tokenPayload, process.env.JWT_KEY!, {
+      expiresIn: "7d"
+    });
+
+    // ✅ SET HTTP-ONLY COOKIE
+    (await cookies()).set("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 7,
+      path: "/"
+    });
+
+    return NextResponse.json(
       {
         message: "Login successful",
-        role: user.role,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role
+        }
       },
       { status: 200 }
     );
+  } catch (error: any) {
+    console.error("LOGIN ERROR ❌", error);
 
-   
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax", 
-      path: "/",
-      maxAge: 60 * 60 * 24,
-    });
-
-    return response;
-  } catch (error) {
-    console.error("Login error:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Login failed" },
       { status: 500 }
     );
   }

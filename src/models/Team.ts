@@ -2,7 +2,8 @@ import mongoose, { Model, Schema } from "mongoose";
 
 export interface Team extends Document{
     name:string;
-    headId?:mongoose.Types.ObjectId;
+    organizationId:mongoose.Types.ObjectId;
+    teamHead:mongoose.Types.ObjectId;
 }
 
 const teamSchema:Schema<Team>=new Schema({
@@ -11,7 +12,13 @@ const teamSchema:Schema<Team>=new Schema({
         type:String,
         required:true
     },
-    headId:{
+    organizationId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Organization",
+        required:true 
+    },
+    
+    teamHead:{
         type:mongoose.Schema.Types.ObjectId,ref:"User"
     }
 },{timestamps:true})
