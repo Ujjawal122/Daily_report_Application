@@ -5,212 +5,371 @@ import axios from "axios";
 import { motion } from "framer-motion";
 import {
   Users,
-  CheckCircle2,
-  AlertCircle,
-  LayoutDashboard,
   ClipboardList,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Loader2,
+  Send,
+  Plus,
+  Calendar,
+  Building2
 } from "lucide-react";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 
-/* ------------------------------------------------------------------ */
-/* TYPES */
-/* ------------------------------------------------------------------ */
+/* ---------- Background Floating Icons ---------- */
+const FloatingIcons = () => {
+  const icons = [
+    { Icon: Users, x: "5%", y: "15%", delay: 0 },
+    { Icon: ClipboardList, x: "85%", y: "10%", delay: 2 },
+    { Icon: FileText, x: "15%", y: "80%", delay: 4 },
+    { Icon: CheckCircle2, x: "80%", y: "85%", delay: 1 }
+  ];
 
-type Task = {
-  _id: string;
-  title: string;
-  status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
-  assignedToId?: { name: string; email: string };
-  dueDate?: string;
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {icons.map(({ Icon, x, y, delay }, i) => (
+        <motion.div
+          key={i}
+          className="absolute text-blue-400/10"
+          style={{ left: x, top: y }}
+          animate={{ y: [0, -30, 0], opacity: [0.03, 0.08, 0.03] }}
+          transition={{
+            duration: 12,
+            repeat: Infinity,
+            delay,
+            ease: "easeInOut"
+          }}
+        >
+          <Icon size={120} strokeWidth={1} />
+        </motion.div>
+      ))}
+    </div>
+  );
 };
 
-type Report = {
-  _id: string;
-  date: string;
-  userId: { name: string; email: string };
-  taskId?: { title: string };
-};
-
-/* ------------------------------------------------------------------ */
-/* PAGE */
-/* ------------------------------------------------------------------ */
-
-export default function TeamHeadDashboardPage() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [reports, setReports] = useState<Report[]>([]);
+export default function TeamHeadPage() {
+  const [team, setTeam] = useState<any>(null);
+  const [developers, setDevelopers] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [newTask, setNewTask] = useState({
+    title: "",
+    description: "",
+    assignedToId: "",
+    dueDate: ""
+  });
+
+  /* ---------- Fetch Functions ---------- */
+
+  async function fetchTeam() {
+    const res = await axios.get("/api/team-head/team", {
+      withCredentials: true
+    });
+    setTeam(res.data.team);
+  }
+
+  async function fetchDevelopers() {
+    const res = await axios.get("/api/team-head/team/members", {
+      withCredentials: true
+    });
+    setDevelopers(res.data.developers || []);
+  }
+
+  async function fetchTasks() {
+    const res = await axios.get("/api/team-head/tasks", {
+      withCredentials: true
+    });
+    setTasks(res.data.tasks || []);
+  }
+
+  async function fetchReports() {
+    const res = await axios.get("/api/team-head/daily-reports", {
+      withCredentials: true
+    });
+    setReports(res.data.reports || []);
+  }
 
   useEffect(() => {
-    async function loadData() {
+    const init = async () => {
       try {
-        const [tasksRes, reportsRes] = await Promise.all([
-          axios.get("/api/team-head/tasks", { withCredentials: true }),
-          axios.get("/api/team-head/daily-reports", { withCredentials: true }),
+        await Promise.all([
+          fetchTeam(),
+          fetchDevelopers(),
+          fetchTasks(),
+          fetchReports()
         ]);
-
-        setTasks(tasksRes.data.tasks || []);
-        setReports(reportsRes.data.reports || []);
-      } catch (err) {
-        console.error("Failed to load team-head dashboard data");
+      } catch {
+        toast.error("Failed to load team data");
       } finally {
         setLoading(false);
       }
-    }
-
-    loadData();
+    };
+    init();
   }, []);
 
-  /* ---------------- Derived Stats ---------------- */
-  const completedTasks = tasks.filter(t => t.status === "COMPLETED").length;
-  const pendingTasks = tasks.filter(t => t.status !== "COMPLETED").length;
+  /* ---------- Assign Task ---------- */
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0f1a30] text-slate-400">
-        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mr-3" />
-        Loading team dashboard...
-      </div>
-    );
+  async function handleAssignTask(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!newTask.title || !newTask.assignedToId) {
+      return toast.error("Task title & developer required");
+    }
+
+    setSubmitting(true);
+    try {
+      await axios.post(
+        "/api/team-head/assign-task",
+        newTask,
+        { withCredentials: true }
+      );
+
+      toast.success("Task assigned successfully");
+      setNewTask({
+        title: "",
+        description: "",
+        assignedToId: "",
+        dueDate: ""
+      });
+      fetchTasks();
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || "Assignment failed");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1c2c4c] to-[#0f1a30] text-white p-6 md:p-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-7xl mx-auto space-y-8"
-      >
+    <div className="relative min-h-screen bg-[#1c2c4c] overflow-x-hidden">
+      <FloatingIcons />
+
+      <main className="relative z-10 max-w-7xl mx-auto px-4 py-10">
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <LayoutDashboard className="text-blue-400" size={28} />
-          <div>
-            <h1 className="text-3xl font-bold">Team Head Dashboard</h1>
-            <p className="text-slate-400">Manage tasks & review daily reports</p>
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-12"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 bg-blue-500/20 rounded-xl border border-blue-500/30 text-blue-400">
+              <Building2 size={20} />
+            </div>
+            <span className="text-blue-300 font-bold tracking-[0.2em] text-[10px] uppercase">
+              {team?.name || "Team Dashboard"}
+            </span>
           </div>
-        </div>
 
-        {/* Stats */}
-        <div className="grid md:grid-cols-3 gap-4">
-          <StatCard
-            icon={<Users className="text-blue-400" />}
-            title="Team Tasks"
-            value={tasks.length}
-            sub="Total assigned"
-          />
-          <StatCard
-            icon={<CheckCircle2 className="text-emerald-400" />}
-            title="Completed"
-            value={completedTasks}
-            sub="Finished tasks"
-          />
-          <StatCard
-            icon={<AlertCircle className="text-amber-400" />}
-            title="Pending"
-            value={pendingTasks}
-            sub="Needs attention"
-          />
-        </div>
+          <h1 className="text-4xl sm:text-5xl font-black text-white">
+            Team Head <span className="text-blue-400">Command</span>
+          </h1>
 
-        {/* Tasks */}
-        <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardList className="text-blue-400" /> Tasks
-            </CardTitle>
-            <CardDescription className="text-slate-400">
-              All tasks assigned to your team
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {tasks.length === 0 && (
-              <p className="text-slate-500 text-sm">No tasks found</p>
-            )}
+          <p className="text-slate-400 mt-3 max-w-lg">
+            Assign tasks, monitor execution, and review daily reports.
+          </p>
+        </motion.div>
 
-            {tasks.map(task => (
-              <div
-                key={task._id}
-                className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg p-4"
-              >
-                <div>
-                  <p className="font-medium">{task.title}</p>
-                  <p className="text-xs text-slate-400">
-                    Assigned to: {task.assignedToId?.name || "N/A"}
+        {/* Team Overview */}
+        {team && (
+          <Card className="bg-white/95 rounded-[2.5rem] shadow-2xl border-none mb-12">
+            <CardContent className="p-8 flex flex-col md:flex-row justify-between gap-8">
+              <div>
+                <p className="text-[10px] font-black uppercase text-slate-400">
+                  Team
+                </p>
+                <h2 className="text-3xl font-black text-[#1c2c4c]">
+                  {team.name}
+                </h2>
+                <p className="text-sm text-slate-500 mt-2">
+                  Managing {developers.length} developers
+                </p>
+              </div>
+
+              <div className="flex gap-10">
+                <div className="text-center">
+                  <p className="text-xs font-bold text-slate-400 uppercase">
+                    Developers
+                  </p>
+                  <p className="text-3xl font-black text-blue-600">
+                    {developers.length}
                   </p>
                 </div>
-                <span
-                  className={`text-xs px-3 py-1 rounded-full border ${
-                    task.status === "COMPLETED"
-                      ? "border-emerald-400 text-emerald-300"
-                      : task.status === "IN_PROGRESS"
-                      ? "border-blue-400 text-blue-300"
-                      : "border-amber-400 text-amber-300"
-                  }`}
+                <div className="text-center">
+                  <p className="text-xs font-bold text-slate-400 uppercase">
+                    Tasks
+                  </p>
+                  <p className="text-3xl font-black text-emerald-600">
+                    {tasks.length}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <div className="grid lg:grid-cols-3 gap-10">
+          {/* Assign Task */}
+          <Card className="bg-white/95 rounded-[2.5rem] shadow-2xl border-none lg:col-span-1">
+            <CardHeader className="p-8 pb-4">
+              <CardTitle className="text-2xl font-black text-[#1c2c4c] flex items-center gap-2">
+                <Plus className="text-blue-500" /> Assign Task
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-8 pt-0">
+              <form onSubmit={handleAssignTask} className="space-y-4">
+                <Input
+                  placeholder="Task title"
+                  value={newTask.title}
+                  onChange={(e) =>
+                    setNewTask({ ...newTask, title: e.target.value })
+                  }
+                />
+
+                <select
+                  className="w-full h-12 rounded-xl bg-slate-50 px-4 text-sm"
+                  value={newTask.assignedToId}
+                  onChange={(e) =>
+                    setNewTask({
+                      ...newTask,
+                      assignedToId: e.target.value
+                    })
+                  }
                 >
-                  {task.status}
-                </span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+                  <option value="">Select Developer</option>
+                  {developers.map((dev) => (
+                    <option key={dev._id} value={dev._id}>
+                      {dev.name} ({dev.email})
+                    </option>
+                  ))}
+                </select>
 
-        {/* Reports */}
-        <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-xl">
-          <CardHeader>
-            <CardTitle>Daily Reports</CardTitle>
-            <CardDescription className="text-slate-400">
-              Submitted by developers
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {reports.length === 0 && (
-              <p className="text-slate-500 text-sm">No reports submitted yet</p>
-            )}
+                <Input
+                  type="date"
+                  value={newTask.dueDate}
+                  onChange={(e) =>
+                    setNewTask({ ...newTask, dueDate: e.target.value })
+                  }
+                />
 
-            {reports.map(report => (
-              <div
-                key={report._id}
-                className="bg-white/5 border border-white/10 rounded-lg p-4"
-              >
-                <p className="font-medium">{report.userId.name}</p>
-                <p className="text-xs text-slate-400">
-                  Task: {report.taskId?.title || "General"}
-                </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  {new Date(report.date).toLocaleDateString()}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </motion.div>
+                <Textarea
+                  placeholder="Task description"
+                  value={newTask.description}
+                  onChange={(e) =>
+                    setNewTask({
+                      ...newTask,
+                      description: e.target.value
+                    })
+                  }
+                />
+
+                <Button
+                  disabled={submitting}
+                  className="w-full h-14 rounded-2xl bg-[#1c2c4c] text-white"
+                >
+                  {submitting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <>
+                      <Send size={18} className="mr-2" />
+                      Assign Task
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* Tasks & Reports */}
+          <div className="lg:col-span-2 space-y-10">
+            {/* Tasks */}
+            <div>
+              <h3 className="text-white font-black text-xl mb-4 flex items-center gap-2">
+                <ClipboardList className="text-blue-400" /> Tasks
+              </h3>
+
+              {loading ? (
+                <Loader2 className="animate-spin text-blue-400" />
+              ) : (
+                tasks.map((task) => (
+                  <Card
+                    key={task._id}
+                    className="mb-4 bg-white/5 border border-white/10 rounded-3xl p-6"
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="font-bold text-white">
+                          {task.title}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          @{task.assignedToId?.name}
+                        </p>
+                      </div>
+                      <Badge
+                        className={
+                          task.status === "COMPLETED"
+                            ? "bg-emerald-500/20 text-emerald-400"
+                            : "bg-blue-500/20 text-blue-400"
+                        }
+                      >
+                        {task.status}
+                      </Badge>
+                    </div>
+                  </Card>
+                ))
+              )}
+            </div>
+
+            {/* Reports */}
+            <div>
+              <h3 className="text-white font-black text-xl mb-4 flex items-center gap-2">
+                <FileText className="text-blue-400" /> Daily Reports
+              </h3>
+
+              {reports.length === 0 ? (
+                <p className="text-slate-500">No reports yet.</p>
+              ) : (
+                reports.map((r) => (
+                  <Card
+                    key={r._id}
+                    className="mb-4 bg-white rounded-[2rem] p-6"
+                  >
+                    <div className="flex justify-between mb-4">
+                      <p className="font-black text-[#1c2c4c]">
+                        {r.userId?.name}
+                      </p>
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <Calendar size={12} />
+                        {new Date(r.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+
+                    <p className="text-sm">
+                      <strong>Progress:</strong> {r.progress}
+                    </p>
+                    <p className="text-sm">
+                      <strong>Blockers:</strong>{" "}
+                      {r.blockers || "None"}
+                    </p>
+                    <p className="text-sm">
+                      <strong>Next:</strong>{" "}
+                      {r.nextPlan || "—"}
+                    </p>
+                  </Card>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* STAT CARD */
-/* ------------------------------------------------------------------ */
-
-function StatCard({ icon, title, value, sub }: any) {
-  return (
-    <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-lg">
-      <CardContent className="p-6 flex items-center gap-4">
-        <div className="p-3 bg-white/5 rounded-full border border-white/10">
-          {icon}
-        </div>
-        <div>
-          <p className="text-sm text-slate-400">{title}</p>
-          <h3 className="text-2xl font-bold text-white">{value}</h3>
-          <p className="text-xs text-slate-500">{sub}</p>
-        </div>
-      </CardContent>
-    </Card>
   );
 }

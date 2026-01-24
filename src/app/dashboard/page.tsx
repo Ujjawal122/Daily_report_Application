@@ -1,380 +1,259 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import axios from "axios";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
-  Area,
-} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
-  TrendingUp,
+  LogOut,
   Users,
+  Briefcase,
+  Trophy,
   CheckCircle2,
-  AlertCircle,
-  FileText,
   Clock,
-  Briefcase
+  Building2,
+  TrendingUp,
+  FileText,
+  Loader2,
+  ChevronRight,
+  ClipboardList
 } from "lucide-react";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
 
-// --- Floating Icons Background (Same as previous pages) ---
+/* ---------- Floating Icons Background ---------- */
 const FloatingIcons = () => {
   const icons = [
-    { Icon: LayoutDashboard, x: "10%", y: "15%", delay: 0 },
-    { Icon: Users, x: "80%", y: "10%", delay: 2 },
-    { Icon: FileText, x: "20%", y: "80%", delay: 4 },
-    { Icon: Clock, x: "85%", y: "70%", delay: 1 },
+    { Icon: Building2, x: "10%", y: "20%", delay: 0 },
+    { Icon: Users, x: "85%", y: "15%", delay: 2 },
+    { Icon: Trophy, x: "15%", y: "80%", delay: 4 },
+    { Icon: LayoutDashboard, x: "80%", y: "75%", delay: 1 }
   ];
-
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      {icons.map((item, index) => (
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {icons.map(({ Icon, x, y, delay }, i) => (
         <motion.div
-          key={index}
-          className="absolute text-slate-400/10"
-          initial={{ x: item.x, y: item.y, opacity: 0 }}
-          animate={{
-            y: [0, -40, 0],
-            opacity: [0.1, 0.3, 0.1],
-          }}
-          transition={{
-            duration: 8 + Math.random() * 5,
-            repeat: Infinity,
-            delay: item.delay,
-            ease: "easeInOut",
-          }}
-          style={{ left: item.x, top: item.y }}
+          key={i}
+          className="absolute text-blue-400/5"
+          style={{ left: x, top: y }}
+          animate={{ y: [0, -30, 0], opacity: [0.03, 0.07, 0.03] }}
+          transition={{ duration: 10, repeat: Infinity, delay }}
         >
-          <item.Icon size={64} />
+          <Icon size={140} strokeWidth={1} />
         </motion.div>
       ))}
     </div>
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* MOCK DATA */
-/* ------------------------------------------------------------------ */
-
-const adminData = [
-  { name: "Team A", reports: 45, tasks: 80 },
-  { name: "Team B", reports: 30, tasks: 45 },
-  { name: "Team C", reports: 60, tasks: 90 },
-];
-
-const teamHeadData = [
-  { day: "Mon", completed: 4, pending: 2 },
-  { day: "Tue", completed: 6, pending: 3 },
-  { day: "Wed", completed: 8, pending: 1 },
-  { day: "Thu", completed: 5, pending: 4 },
-  { day: "Fri", completed: 9, pending: 0 },
-];
-
-const developerData = [
-  { name: "Mon", hours: 6 },
-  { name: "Tue", hours: 7.5 },
-  { name: "Wed", hours: 8 },
-  { name: "Thu", hours: 5.5 },
-  { name: "Fri", hours: 7 },
-];
-
-const COLORS = ["#60a5fa", "#34d399", "#f472b6"]; // Brighter colors for dark mode
-
-/* ------------------------------------------------------------------ */
-/* DASHBOARD PAGE */
-/* ------------------------------------------------------------------ */
-
-export default function DashboardPage() {
-  const [role, setRole] = useState<
-    "COMPANY_ADMIN" | "TEAM_HEAD" | "DEVELOPER" | null
-  >(null);
+export default function UnifiedDashboard() {
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  /* ---------------- Fetch role from backend ---------------- */
   useEffect(() => {
-    async function fetchMe() {
-      try {
-        const res = await axios.get("/api/auth/me", {
-          withCredentials: true,
-        });
-        setRole(res.data.role);
-      } catch (err) {
-        console.error("Failed to load user role");
-        // Fallback for demo if API fails
-        setRole("COMPANY_ADMIN"); 
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchMe();
+    fetchUserData();
   }, []);
 
-  /* ---------------- Loading UI ---------------- */
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#0f1a30] text-slate-400">
-        <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"/>
-        Loading dashboard...
-      </div>
-    );
-  }
+  const fetchUserData = async () => {
+    try {
+      const res = await axios.get("/api/auth/me");
+      setUser(res.data.user);
+      
+      setLoading(false);
+    } catch (err) {
+      router.push("/login");
+    }
+  };
 
-  if (!role) return null;
+  const handleLogout = async () => {
+    try {
+      await axios.post("/api/auth/logout");
+      router.push("/login");
+    } catch (err) {
+      console.error("Logout failed");
+    }
+  };
+
+  if (loading) return (
+    <div className="min-h-screen bg-[#1c2c4c] flex items-center justify-center">
+      <Loader2 className="text-blue-400 animate-spin" size={40} />
+    </div>
+  );
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-[#1c2c4c] to-[#0f1a30] text-white overflow-hidden p-6 md:p-8">
-      {/* Background Layer */}
+    <div className="relative min-h-screen bg-[#1c2c4c] text-white selection:bg-blue-500/30">
       <FloatingIcons />
+      
+      {/* Top Navbar */}
+      <nav className="relative z-20 border-b border-white/10 bg-[#1c2c4c]/50 backdrop-blur-md px-6 py-4">
+        <div className="max-w-7xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="bg-blue-600 p-1.5 rounded-lg">
+              <Building2 size={20} className="text-white" />
+            </div>
+            <span className="font-black tracking-tighter text-xl">PRO<span className="text-blue-500">FLOW</span></span>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <div className="hidden md:block text-right mr-2">
+              <p className="text-xs font-bold text-white leading-none">{user?.name || "User"}</p>
+              <p className="text-[10px] text-blue-400 uppercase font-black tracking-widest mt-1">{user?.role}</p>
+            </div>
+            <Button 
+              variant="ghost" 
+              onClick={handleLogout}
+              className="rounded-xl border border-white/10 hover:bg-red-500/10 hover:text-red-400 text-slate-400 transition-all"
+            >
+              <LogOut size={18} className="mr-2" /> Logout
+            </Button>
+          </div>
+        </div>
+      </nav>
 
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 max-w-7xl mx-auto space-y-8"
-      >
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold flex items-center gap-3 text-white">
-              <LayoutDashboard className="text-blue-400" />
-              {role === "COMPANY_ADMIN"
-                ? "Company Overview"
-                : role === "TEAM_HEAD"
-                ? "Team Performance"
-                : "My Productivity"}
+      <main className="relative z-10 max-w-7xl mx-auto px-6 py-12">
+        {/* Dynamic Header */}
+        <header className="mb-12">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <h2 className="text-blue-400 font-black uppercase tracking-[0.3em] text-[10px] mb-2">
+              {user?.organizationId || "Enterprise System"}
+            </h2>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+              {user?.role === "COMPANY_ADMIN" && <>Org <span className="text-blue-500">Achievements</span></>}
+              {user?.role === "TEAM_HEAD" && <>Team <span className="text-blue-500">Squad</span></>}
+              {user?.role === "DEVELOPER" && <>My <span className="text-blue-500">Roadmap</span></>}
             </h1>
-            <p className="text-slate-400 mt-1">
-              Real-time insights based on your role
-            </p>
-          </div>
+          </motion.div>
+        </header>
 
-          <div className="self-start md:self-center bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2 rounded-full shadow-lg text-sm flex items-center gap-2">
-            <span className="text-slate-300">Role:</span>
-            <span className="font-semibold text-blue-300">
-              {role.replace("_", " ")}
-            </span>
-          </div>
-        </div>
-
-        {/* Role Based Dashboards */}
-        {role === "COMPANY_ADMIN" && <AdminCharts />}
-        {role === "TEAM_HEAD" && <TeamHeadCharts />}
-        {role === "DEVELOPER" && <DeveloperCharts />}
-      </motion.div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* ADMIN DASHBOARD */
-/* ------------------------------------------------------------------ */
-
-function AdminCharts() {
-  return (
-    <div className="grid md:grid-cols-2 gap-6">
-      <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl">
-        <CardHeader>
-          <CardTitle className="text-white">Team Productivity</CardTitle>
-          <CardDescription className="text-slate-400">Tasks vs Reports</CardDescription>
-        </CardHeader>
-        <CardContent className="h-[300px]">
-          <ResponsiveContainer>
-            <BarChart data={adminData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" />
-              <XAxis dataKey="name" stroke="#94a3b8" tick={{ fill: '#94a3b8' }} />
-              <YAxis stroke="#94a3b8" tick={{ fill: '#94a3b8' }} />
-              <Tooltip 
-                 contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }}
-                 cursor={{fill: 'rgba(255,255,255,0.05)'}}
-              />
-              <Bar dataKey="tasks" fill="#60a5fa" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="reports" fill="#34d399" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl">
-        <CardHeader>
-          <CardTitle className="text-white">User Distribution</CardTitle>
-          <CardDescription className="text-slate-400">Role based usage</CardDescription>
-        </CardHeader>
-        <CardContent className="h-[300px]">
-          <ResponsiveContainer>
-            <PieChart>
-              <Pie
-                data={[
-                  { name: "Admins", value: 2 },
-                  { name: "Heads", value: 8 },
-                  { name: "Devs", value: 45 },
-                ]}
-                dataKey="value"
-                innerRadius={60}
-                outerRadius={90}
-                stroke="none"
-              >
-                {COLORS.map((c, i) => (
-                  <Cell key={i} fill={c} />
+        {/* --- Dynamic Content Based on Role --- */}
+        
+        {/* 1. ADMIN VIEW: Achievements & Analytics */}
+        {user?.role === "COMPANY_ADMIN" && (
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card className="bg-white/5 border-white/10 border backdrop-blur-md rounded-[2rem] md:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Trophy className="text-yellow-500" /> Key Milestones
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {[
+                  { title: "Quarterly Target", desc: "85% of projects delivered on time", progress: 85 },
+                  { title: "Team Scaling", desc: "Expanded to 4 new departments", progress: 100 },
+                  { title: "Efficiency", desc: "Daily reports completion rate", progress: 92 },
+                ].map((item, i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-bold text-slate-300">{item.title}</span>
+                      <span className="text-blue-400">{item.progress}%</span>
+                    </div>
+                    <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                      <motion.div 
+                        initial={{ width: 0 }} animate={{ width: `${item.progress}%` }} 
+                        className="h-full bg-blue-500" 
+                      />
+                    </div>
+                  </div>
                 ))}
-              </Pie>
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }} />
-            </PieChart>
-          </ResponsiveContainer>
-          {/* Custom Legend */}
-          <div className="flex justify-center gap-4 text-xs text-slate-300 mt-[-20px]">
-              <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#60a5fa]"/> Admins</div>
-              <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#34d399]"/> Heads</div>
-              <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-[#f472b6]"/> Devs</div>
+              </CardContent>
+            </Card>
+            <div className="space-y-8">
+              <StatWidget title="Total Revenue" value="$420k" icon={<TrendingUp />} color="text-emerald-400" />
+              <StatWidget title="Active Users" value="156" icon={<Users />} color="text-blue-400" />
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        )}
+
+        {/* 2. TEAM HEAD VIEW: Developer Monitoring */}
+        {user?.role === "TEAM_HEAD" && (
+          <div className="grid grid-cols-1 gap-6">
+             <h3 className="text-lg font-bold flex items-center gap-2"><Users className="text-blue-500" /> Developers in Action</h3>
+             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Mocking developers working on tasks */}
+                {[1, 2, 3].map((dev) => (
+                  <Card key={dev} className="bg-white rounded-[2rem] border-none shadow-xl overflow-hidden group">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4 mb-4">
+                        <div className="h-12 w-12 rounded-2xl bg-[#1c2c4c] flex items-center justify-center text-white font-black">
+                          D{dev}
+                        </div>
+                        <div>
+                          <p className="font-black text-[#1c2c4c]">Developer {dev}</p>
+                          <p className="text-[10px] text-slate-400 uppercase font-bold">Active on Task #{dev * 102}</p>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-3 rounded-xl flex justify-between items-center text-xs">
+                        <span className="text-slate-500">Current Status</span>
+                        <Badge className="bg-emerald-500/10 text-emerald-600 border-none">Coding</Badge>
+                      </div>
+                      <Button className="w-full mt-4 rounded-xl bg-[#1c2c4c] hover:bg-blue-600 transition-all text-xs h-10">
+                        View Detailed Work <ChevronRight size={14} />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+             </div>
+          </div>
+        )}
+
+        {/* 3. DEVELOPER VIEW: Individual Roadmap */}
+        {user?.role === "DEVELOPER" && (
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card className="bg-white/5 border-white/10 border backdrop-blur-md rounded-[2.5rem] md:col-span-2 p-8">
+              <h3 className="text-xl font-black mb-6 flex items-center gap-2">
+                <ClipboardList className="text-blue-500" /> Assigned Sprint
+              </h3>
+              <div className="space-y-4">
+                {[
+                  { task: "API Optimization", status: "In Progress", time: "2h left" },
+                  { task: "Bug Fix: Auth Header", status: "Completed", time: "Done" },
+                  { task: "Database Indexing", status: "Pending", time: "Tomorrow" },
+                ].map((t, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <div className="flex items-center gap-4">
+                      <div className={`p-2 rounded-lg ${t.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                        {t.status === 'Completed' ? <CheckCircle2 size={18} /> : <Clock size={18} />}
+                      </div>
+                      <span className="font-bold text-sm">{t.task}</span>
+                    </div>
+                    <Badge variant="outline" className="border-white/10 text-[10px]">{t.time}</Badge>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <div className="bg-blue-600 rounded-[2.5rem] p-8 flex flex-col justify-between shadow-2xl shadow-blue-500/20">
+              <div className="space-y-4">
+                <div className="bg-white/20 w-fit p-3 rounded-2xl">
+                  <TrendingUp className="text-white" size={24} />
+                </div>
+                <h3 className="text-2xl font-black">Performance Score</h3>
+                <p className="text-blue-100 text-sm">Your efficiency is up by 12% this week!</p>
+              </div>
+              <div className="text-6xl font-black mt-8">9.4</div>
+            </div>
+          </div>
+        )}
+
+      </main>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* TEAM HEAD DASHBOARD */
-/* ------------------------------------------------------------------ */
-
-function TeamHeadCharts() {
+function StatWidget({ title, value, icon, color }: any) {
   return (
-    <div className="space-y-6">
-      <div className="grid md:grid-cols-3 gap-4">
-        <StatCard
-          icon={<Users className="text-blue-400" />}
-          title="Team Members"
-          value="12"
-          sub="Active"
-        />
-        <StatCard
-          icon={<CheckCircle2 className="text-emerald-400" />}
-          title="Tasks Completed"
-          value="24"
-          sub="This Week"
-        />
-        <StatCard
-          icon={<AlertCircle className="text-amber-400" />}
-          title="Pending Reports"
-          value="3"
-          sub="Review Needed"
-        />
+    <div className="bg-white/5 border border-white/10 backdrop-blur-md p-6 rounded-[2rem] flex items-center justify-between">
+      <div>
+        <p className="text-[10px] font-black uppercase text-slate-400 mb-1">{title}</p>
+        <p className="text-3xl font-black text-white">{value}</p>
       </div>
-
-      <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl">
-        <CardHeader>
-          <CardTitle className="text-white">Weekly Progress</CardTitle>
-          <CardDescription className="text-slate-400">Completed vs Pending</CardDescription>
-        </CardHeader>
-        <CardContent className="h-[350px]">
-          <ResponsiveContainer>
-            <AreaChart data={teamHeadData}>
-              <defs>
-                <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#34d399" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#34d399" stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="colorPending" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" />
-              <XAxis dataKey="day" stroke="#94a3b8" tick={{ fill: '#94a3b8' }} />
-              <YAxis stroke="#94a3b8" tick={{ fill: '#94a3b8' }} />
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }} />
-              <Area type="monotone" dataKey="completed" stroke="#34d399" fillOpacity={1} fill="url(#colorCompleted)" />
-              <Area type="monotone" dataKey="pending" stroke="#f59e0b" fillOpacity={1} fill="url(#colorPending)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      <div className={`p-4 rounded-2xl bg-white/5 ${color}`}>
+        {icon}
+      </div>
     </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* DEVELOPER DASHBOARD */
-/* ------------------------------------------------------------------ */
-
-function DeveloperCharts() {
-  return (
-    <div className="grid md:grid-cols-3 gap-6">
-      <Card className="md:col-span-2 bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl">
-        <CardHeader>
-          <CardTitle className="text-white">My Work Hours</CardTitle>
-          <CardDescription className="text-slate-400">Daily report based</CardDescription>
-        </CardHeader>
-        <CardContent className="h-[300px]">
-          <ResponsiveContainer>
-            <BarChart data={developerData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#334155" />
-              <XAxis type="number" hide />
-              <YAxis dataKey="name" type="category" stroke="#94a3b8" tick={{ fill: '#94a3b8' }} width={40} />
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#fff' }} cursor={{fill: 'rgba(255,255,255,0.05)'}} />
-              <Bar dataKey="hours" fill="#60a5fa" radius={[0, 4, 4, 0]} barSize={24} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-gradient-to-br from-blue-600/20 to-blue-900/40 border border-blue-500/30 backdrop-blur-md shadow-2xl">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white">
-            <TrendingUp className="text-blue-400" /> Consistency
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-5xl font-bold text-white mb-2">94%</div>
-          <p className="text-blue-200 text-sm mb-6">Report submission rate</p>
-          <div className="h-3 bg-blue-900/50 rounded-full overflow-hidden">
-            <motion.div 
-               initial={{ width: 0 }}
-               animate={{ width: "94%" }}
-               transition={{ duration: 1, delay: 0.5 }}
-               className="h-full bg-blue-400 rounded-full" 
-            />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* STAT CARD */
-/* ------------------------------------------------------------------ */
-
-function StatCard({ icon, title, value, sub }: any) {
-  return (
-    <Card className="bg-white/5 border border-white/10 backdrop-blur-md shadow-lg hover:bg-white/10 transition-colors group">
-      <CardContent className="p-6 flex items-center gap-4">
-        <div className="p-3 bg-white/5 rounded-full border border-white/5 group-hover:scale-110 transition-transform">
-           {icon}
-        </div>
-        <div>
-          <p className="text-sm font-medium text-slate-400">{title}</p>
-          <h3 className="text-2xl font-bold text-white mt-1">{value}</h3>
-          <p className="text-xs text-slate-500 mt-1">{sub}</p>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
