@@ -24,6 +24,7 @@ import {
   Clock,
   CalendarDays
 } from "lucide-react";
+import Link from "next/link";
 
 /* ---------- Floating Background Icons ---------- */
 const FloatingIcons = () => {
@@ -192,6 +193,14 @@ async function handleSubmit(e: React.FormEvent) {
                   Create account
                 </span>
               </p>
+                <p className="text-center text-gray-400 text-sm mt-2">
+              <Link
+                href="/forgetPassword"
+                className="text-gray-600 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </p>
             </form>
           </CardContent>
         </Card>

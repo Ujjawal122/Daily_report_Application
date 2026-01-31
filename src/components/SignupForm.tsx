@@ -78,17 +78,21 @@ export default function SignupPage() {
         apiUrl = "/api/auth/signUp/developer";
       }
 
-      await axios.post(apiUrl, {
+     const res= await axios.post(apiUrl, {
         name: form.name,
         email: form.email.trim().toLowerCase(),
         password: form.password,
         organizationName: form.organizationName
       });
 
-      router.push("/login");
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Signup failed");
-    } finally {
+     if(res.status===201 ||res.status==200){
+        router.push('/verify')
+     }else{
+      router.push('/login')
+     }
+    }catch(error:any){
+      alert(error.res?.data?.error||"Signup is failed");
+    }finally{
       setLoading(false);
     }
   }
