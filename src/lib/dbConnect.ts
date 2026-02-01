@@ -1,23 +1,22 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
-const MONGO_URL=process.env.MONGODB_URL as string;
+let isConnected = false;
 
-if(!MONGO_URL){
-    throw new Error("Please check the url")
-}
+export const dbConnect = async () => {
+  if (isConnected) return;
 
-let isConnected=false;
-export const dbConnect=async()=>{
-    if(isConnected)return;
+  const MONGO_URL = process.env.MONGODB_URL;
 
-    try{
-        const db=await mongoose.connect(MONGO_URL);
-        isConnected=!!db.connections[0].readyState;
-        console.log("Mongodb Connected");
-        
-    }catch(error){
-        console.log("Mongodb Connection Problem");
-        throw error;
-        
-    }
-}
+  if (!MONGO_URL) {
+    throw new Error("MONGODB_URL is missing");
+  }
+
+  try {
+    const db = await mongoose.connect(MONGO_URL);
+    isConnected = !!db.connections[0].readyState;
+    console.log("MongoDB Connected");
+  } catch (error) {
+    console.error("MongoDB Connection Problem");
+    throw error;
+  }
+};
