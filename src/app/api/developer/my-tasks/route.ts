@@ -26,7 +26,7 @@ export async function GET() {
     }
 
     const tasks = await Task.find({
-      assignedToId: authUser.id,
+      assignedToId: authUser._id,
       organizationId: authUser.organizationId
     })
       .populate("assignedById", "name email")

@@ -26,7 +26,7 @@ export async function GET() {
     }
 
     const reports = await DailyReport.find({
-      userId: authUser.id,
+      userId: authUser._id,
       organizationId: authUser.organizationId
     })
       .populate("taskId", "title")

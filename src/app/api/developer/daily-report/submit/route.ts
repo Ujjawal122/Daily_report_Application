@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     // ensure task belongs to developer
     const task = await Task.findOne({
       _id: taskId,
-      assignedToId: authUser.id,
+      assignedToId: authUser._id,
       organizationId: authUser.organizationId
     });
 
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       organizationId: authUser.organizationId,
       teamId: task.teamId,
       taskId,
-      userId: authUser.id,
+      userId: authUser._id,
       progress,
       blockers,
       nextPlan

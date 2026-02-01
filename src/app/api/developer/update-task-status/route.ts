@@ -37,7 +37,7 @@ export async function PATCH(req: Request) {
     const task = await Task.findOneAndUpdate(
       {
         _id: taskId,
-        assignedToId: authUser.id,
+        assignedToId: authUser._id,
         organizationId: authUser.organizationId
       },
       { status },
